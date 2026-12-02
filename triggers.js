@@ -44,7 +44,19 @@ const groups = [
       "aloko ka bayaw wag mo nguyaen tarub kk"
       "yaw pasupalpal ng batok mo"
       " yaw wag moko daganan aloko ka"
-      "yaw bigat mo ah
+      "yaw bigat mo ah"
+      "yaw tignan papa mo kulay blue"
+      "yaw wag moko ignore"
+      "yaw diko sinabe ignore moko"
+      "yaw lumohod ka at supaen moko"
+      "bai pwede ba kita gawen panching bug"
+      "bai ano na supa kana sakin"
+      "bai dede kana oh naka tayo na oten ko"
+      "tatawa muna ako yaw meow"
+      "aloko bai wag moko itrolll loko ka"
+      "kamukha mo si ruben padellah bai"
+      "lakas mo yaw parang si bobay nd tikla"
+      
       
     ]
   },
@@ -161,10 +173,10 @@ const groups = [
       "bai-gone",
       "bai-tamins",
       "one bai one",
-      "jaiden, yung mukhang paa ba?",
-      "la, jaiden ulit",
-      "jaiden and his broke boys era",
-      "jaiden mukhang nahulugan langka e",
+      "sarap mo sikoen sa leeg bayaw?",
+      "la,supa moko",
+      "wag ka mag dabog jan bai baka sikoen kita",
+      "kaya naman pala panet galit ih",
       "iyak si gago",
       "pake ko nga?",
       "turo mo sino nag tanong",
