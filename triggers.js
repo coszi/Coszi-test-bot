@@ -26,6 +26,26 @@ const groups = [
       "edi bot, kwento mo 'yan",
       "amoy basang aso tong kumag na 'to",
       "puta, baho mo, layo ka nga"
+      "loko bayaw wag moko takasan🤡
+      "lowkey d.o bayaw ah"
+      "mokha ngatog na bayaw"
+      "supa kana saken bayaw"
+      "dito ka bayaw free taste sa oten ko"
+      "inis ata sakin si bayaw nyawet"
+      "nagdadabog bayaw ah"
+      "yaw sinabe ko ba magdabog ka jan"
+      "loko si bayaw trinotroll ako"
+      "yaw ginagalit mo oten ko"
+      "yaw supaen moko"
+      "yaw ano na tinigasan na ako"
+      "yaw tignan mo oten ko umiilaw"
+      "bayaw tignan mo gage umiilaw oten ko"
+      "bayaw gusto mo ba ako supaen"
+      "aloko ka bayaw wag mo nguyaen tarub kk"
+      "yaw pasupalpal ng batok mo"
+      " yaw wag moko daganan aloko ka"
+      "yaw bigat mo ah
+      
     ]
   },
   {
