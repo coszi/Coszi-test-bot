@@ -133,10 +133,10 @@ const groups = [
     ]
   },
   {
-    name: "jaiden",
-    triggers: ["jaiden"],
+    name: "dabog ah",
+    triggers: ["nagdadabog asoko a"],
     replies: [
-      "jaiden na naman",
+      "kaltokan kita",
       "al-bai-no",
       "bai-gone",
       "bai-tamins",
