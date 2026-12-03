@@ -560,11 +560,6 @@ function createPmBattles({
   }
   
 }
-    const threadId = String(body.thread_id || "").trim();
-    const userId = String(body.user_id || "").trim();
-    mark("BATTLE_STARTED", { thread_id: threadId, recipient_id: userId });
-return publicSession(session);
-}
 
 return {
   registerRoutes,
