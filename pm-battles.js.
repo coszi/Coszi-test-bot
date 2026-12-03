@@ -311,7 +311,7 @@ function createPmBattles({
       const opening = String(req.body?.opening_message || "").trim();
       const name = String(req.body?.recipient_name || "Selected member").trim().slice(0, 100) || "Selected member";
       if (req.body?.confirmed !== true) return res.status(400).json({ ok: false, error: "Confirm the selected recipient and opening message before starting." });
-      if (!/^\d{6,32}$/.test(threadId) || !isKnownGroup(threadId)) return res.status(400).json({ ok: false, error: "Choose a group from the refreshed group list." });
+      if (!/^\d{6,32}$/.test(threadId) || !(await isKnownGroup(threadId)) return res.status(400).json({ ok: false, error: "Choose a group from the refreshed group list." });
       if (!MEMBER_ID_RE.test(userId) || !opening || opening.length > 1200) return res.status(400).json({ ok: false, error: "Choose one valid member and an opening message of 1–1200 characters." });
       if (optedOut.has(userId)) return res.status(403).json({ ok: false, error: "This member previously asked the bot to stop PMing them. A new battle cannot be started." });
       const api = getApi();
