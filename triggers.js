@@ -26,7 +26,7 @@ const groups = [
       "edi bot, kwento mo 'yan",
       "amoy basang aso tong kumag na 'to",
       "puta, baho mo, layo ka nga"
-      "loko bayaw wag moko takasan🤡
+      "loko bayaw wag moko takasan🤡"
       "lowkey d.o bayaw ah"
       "mokha ngatog na bayaw"
       "supa kana saken bayaw"
