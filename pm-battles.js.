@@ -499,8 +499,7 @@ function createPmBattles({
       throw new Error("Confirm the recipient and opening message first.");
     }
 
-    if (!/^\d{6,32}$/.test(threadId) || !isKnownGroup(threadId)) {
-      throw new Error("Choose a valid group from the refreshed group list.");
+    if (!/^\d{6,32}$/.test(threadId) || !(await isKnownGroup(threadId)))
     }
 
     if (!MEMBER_ID_RE.test(userId) || !opening || opening.length > 1200) {
