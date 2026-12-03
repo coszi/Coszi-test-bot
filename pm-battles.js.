@@ -490,7 +490,9 @@ function createPmBattles({
     }
   }
 
-  async function startBattle(body = {}) {
+  if (!/^\d{6,32}$/.test(threadId) || !(await isKnownGroup(threadId))) {
+  throw new Error("Choose a valid group from the refreshed group list.");
+}
     const threadId = String(body.thread_id || "").trim();
     const userId = String(body.user_id || "").trim();
     const opening = String(body.opening_message || "").trim();
