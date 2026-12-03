@@ -40,6 +40,7 @@ const { createNicknameLockGuard } = require("./nickname-lock-guard");
 const { createReactionAudience, validateReactionTarget } = require("./reaction-audience");
 const { executeMassSetNickname } = require("./mass-setnn");
 const { createSpamMode } = require("./spam-mode");
+const { createPmBattles } = require("./pm-battles");
 const { isTimeCheck, formatTimeCheck } = require("./time-check");
 const licenseGuard = createLicenseGuard();
 const raidMode = createRaidMode({ getApi: () => messengerApi, namespace: "test-bot" });
