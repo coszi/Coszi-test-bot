@@ -223,14 +223,12 @@ const groups = [
     "anlala mo butchog",
     "butchog wag mo chupaen yung hotdog",
     "aloko si butchog sinusupa yung hotdog",
-    
-        ]
+      "aloko si butchog sinusupa yung hotdog",
+  ]
 }
 ];
-
-function normalize(text) {
-               
-    function normalize(text) { return String(text || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+ 
+function normalize(text) { return String(text || "").toLowerCase().replace(/\s+/g, " ").trim(); }
 
 function findGroups(body) {
   const text = normalize(body);
