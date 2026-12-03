@@ -25,37 +25,46 @@ const groups = [
       "bobo, wala akong pake sa sinasabi mo",
       "edi bot, kwento mo 'yan",
       "amoy basang aso tong kumag na 'to",
-      "puta, baho mo, layo ka nga"
-      "loko bayaw wag moko takasan🤡"
-      "lowkey d.o bayaw ah"
-      "mokha ngatog na bayaw"
-      "supa kana saken bayaw"
-      "dito ka bayaw free taste sa oten ko"
-      "inis ata sakin si bayaw nyawet"
-      "nagdadabog bayaw ah"
-      "yaw sinabe ko ba magdabog ka jan"
-      "loko si bayaw trinotroll ako"
-      "yaw ginagalit mo oten ko"
-      "yaw supaen moko"
-      "yaw ano na tinigasan na ako"
-      "yaw tignan mo oten ko umiilaw"
-      "bayaw tignan mo gage umiilaw oten ko"
-      "bayaw gusto mo ba ako supaen"
-      "aloko ka bayaw wag mo nguyaen tarub kk"
-      "yaw pasupalpal ng batok mo"
-      " yaw wag moko daganan aloko ka"
-      "yaw bigat mo ah"
-      "yaw tignan papa mo kulay blue"
-      "yaw wag moko ignore"
-      "yaw diko sinabe ignore moko"
-      "yaw lumohod ka at supaen moko"
-      "bai pwede ba kita gawen panching bug"
-      "bai ano na supa kana sakin"
-      "bai dede kana oh naka tayo na oten ko"
-      "tatawa muna ako yaw meow"
-      "aloko bai wag moko itrolll loko ka"
-      "kamukha mo si ruben padellah bai"
-      "lakas mo yaw parang si bobay nd tikla"
+      "puta, baho mo, layo ka nga",
+      "loko bayaw wag moko takasan🤡",
+      "lowkey d.o bayaw ah",
+      "mokha ngatog na bayaw",
+      "supa kana saken bayaw",
+      "dito ka bayaw free taste sa oten ko",
+      "inis ata sakin si bayaw nyawet",
+      "nagdadabog bayaw ah",
+      "yaw sinabe ko ba magdabog ka jan",
+      "loko si bayaw trinotroll ako",
+      "yaw ginagalit mo oten ko",
+      "yaw supaen moko",
+      "yaw ano na tinigasan na ako",
+      "yaw tignan mo oten ko umiilaw",
+      "bayaw tignan mo gage umiilaw oten ko",
+      "bayaw gusto mo ba ako supaen",
+      "aloko ka bayaw wag mo nguyaen tarub ko",
+      "yaw pasupalpal ng batok mo",
+      "yaw wag moko daganan aloko ka",
+      "yaw bigat mo ah",
+      "yaw tignan papa mo kulay blue",
+      "yaw wag moko ignore",
+      "yaw diko sinabe ignore moko",
+      "yaw lumohod ka at supaen moko",
+      "bai pwede ba kita gawen panching bug",
+      "bai ano na supa kana sakin",
+      "bai dede kana oh naka tayo na oten ko",
+      "tatawa muna ako yaw meow",
+      "aloko bai wag moko itrolll loko ka",
+      "kamukha mo si ruben padellah bai",
+      "lakas mo yaw parang si bobay nd tikla",
+      "bot mo papa mo🤡",
+      "sipaen kita ih puro ka bot",
+      "bot papamo",
+      "tignan mo papa mo mukhang robot na sumusobo ng tarub",
+      "loko bot toh hawkan mo tamo titigas ttk",
+      "bot ako sturdy ka sa ttko",
+      "tawa mona ako mokha kanang meme kakabot mo",
+      "wala magagawa aso sakin aa",
+      
       
       
     ]
@@ -165,7 +174,7 @@ const groups = [
     ]
   },
   {
-    name: "dabog ah",
+    name: "nagdadabog aso ah",
     triggers: ["nagdadabog asoko a"],
     replies: [
       "kaltokan kita",
@@ -190,12 +199,42 @@ const groups = [
       "moka ka semento",
       "moka ka aspalto",
       "moka ka tanga",
-      "moka ka gago"
+      "moka ka gago",
+  
     ]
-  }
-];
+  },
+  
+{
+  name: "taba",
+  triggers: [
+    "taba mo",
+    "tabaen ka",
+    "bigat mo"
+  ],
+  replies: [
+  "papamo mataba",
+  "bigat mo gagi",
+  "papalag kaya tabaen jan, hmm",
+    "taba mag sorry ka sabihin mo sorry master",
+    "1000kg lala",
+    "aso na mataba",
+    "d.o na ako taba",
+    "taba punching bag lang kita",
+    "anlala mo butchog",
+    "butchog wag mo chupaen yung hotdog",
+    "aloko si butchog sinusupa yung hotdog",
+  
+    
+  ]
+},
+               
+               
+             
+  
+ 
 
-function normalize(text) { return String(text || "").toLowerCase().replace(/\s+/g, " ").trim(); }
+
+  function normalize(text) { return String(text || "").toLowerCase().replace(/\s+/g, " ").trim(); }
 
 function findGroups(body) {
   const text = normalize(body);
