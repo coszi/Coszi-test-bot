@@ -557,7 +557,6 @@ function createPmBattles({
     mark("BATTLE_STARTED", { thread_id: threadId, recipient_id: userId });
     return publicSession(session);
   }
-
   return {
     registerRoutes,
     handleIncoming,
