@@ -464,31 +464,7 @@ function createPmBattles({
       throw new Error("Choose a supported reaction.");
     }
 
-    if (!Number.isInteger(nextMin) || nextMin < 100 || nextMin > 2000 ||
-        !Number.isInteger(nextMax) || nextMax < 300 || nextMax > 5000 ||
-        nextMax < nextMin) {
-      throw new Error("Invalid cognitive delay settings.");
-    }
 
-    const previous = { ...settings };
-
-    if (body.self_laugh_enabled !== undefined) {
-      settings.self_laugh_enabled = body.self_laugh_enabled === true;
-    }
-
-    settings.self_laugh_reaction = nextReaction;
-    settings.cognitive_delay_min_ms = nextMin;
-    settings.cognitive_delay_max_ms = nextMax;
-
-    try {
-      await persistSettings();
-      mark("SETTINGS_UPDATED", { ...settings });
-      return { ...settings };
-    } catch (error) {
-      Object.assign(settings, previous);
-      throw error;
-    }
-  }
   async function startBattle(body = {}) {
     const threadId = String(body.thread_id || "").trim();
     const userId = String(body.user_id || "").trim();
@@ -554,6 +530,15 @@ function createPmBattles({
       sessions.delete(userId);
       throw error;
     }
+
+    mark("BATTLE_STARTED", {
+      thread_id: threadId,
+      recipient_id: userId,
+    });
+
+    return publicSession(session);
+  }
+
   return {
     registerRoutes,
     handleIncoming,
@@ -574,4 +559,5 @@ module.exports = {
   calculateCognitiveDelayMs,
   STOP_RE,
 };
-  
+
+    
