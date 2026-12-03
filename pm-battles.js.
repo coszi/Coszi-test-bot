@@ -554,19 +554,6 @@ function createPmBattles({
       sessions.delete(userId);
       throw error;
     }
-
-    mark("BATTLE_STARTED", { thread_id: threadId, recipient_id: userId });
-    return publicSession(session);
-  }
-  
-}
-
-return {
-  registerRoutes,
-  handleIncoming,
-  stopSession,
-  startBattle,
-  updateSettings,
   return {
     registerRoutes,
     handleIncoming,
