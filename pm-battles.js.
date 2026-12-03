@@ -571,5 +571,11 @@ function createPmBattles({
       active_battles: [...sessions.values()].filter(row => row.status === "active").length,
     }),
   };
+}
 
+module.exports = {
+  createPmBattles,
+  calculateCognitiveDelayMs,
+  STOP_RE,
+};
   
