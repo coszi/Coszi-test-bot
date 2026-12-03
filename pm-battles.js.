@@ -1,7 +1,18 @@
 "use strict";
 
-const { setMessageReactionMqtt } = require("./messengerApiCompat");
 
+function setMessageReactionMqtt(api, emoji, messageId, threadId) {
+  return new Promise((resolve, reject) => {
+    if (typeof api?.setMessageReactionMqtt !== "function") {
+      return reject(new Error("Messenger reaction API unavailable."));
+    }
+
+    api.setMessageReactionMqtt(emoji, messageId, threadId, (error, result) => {
+      if (error) return reject(error);
+      resolve(result || { acknowledged: true });
+    });
+  });
+}
 const MEMBER_ID_RE = /^\d{6,32}$/;
 const STOP_RE = /^(?:stop|stop bot|tama na|tigil|ayoko na|wag na|huwag na|leave me alone|don't message me|do not message me|stop messaging me|dont pm me|don't pm me|please stop|enough)$/i;
 const MAX_TURNS = 20;
