@@ -8,38 +8,12 @@ const RECIPIENT_COOLDOWN_MS = 60_000;
 const GLOBAL_WINDOW_MS = 60 * 60_000;
 const GLOBAL_MAX_SENDS = 10;
 
-let diagnosticSequence = 0;
-
-function makeDiagnostic(stage, code, reason, detail = "") {
-  diagnosticSequence += 1;
-
-  return {
-    id: "pm-" + Date.now().toString(36) + "-" + diagnosticSequence.toString(36),
-    stage,
-    code,
-    reason,
-    ...(detail
-      ? { detail: String(detail).replace(/[\r\n]+/g, " ").slice(0, 180) }
-      : {}),
-  };
-}
-
-function createPmError(status, stage, code, reason, detail = "") {
-  const diagnostic = makeDiagnostic(stage, code, reason, detail);
-  const error = new Error(reason);
-
-  error.status = status;
-  error.diagnostic = diagnostic;
-
-  return error;
-}
-
 function createPmCenter({
   getApi,
   isKnownGroup,
   resolveMembers,
   send,
-  now = Date.now,
+  now = Date.now
 } = {}) {
   if (
     typeof getApi !== "function" ||
@@ -47,13 +21,18 @@ function createPmCenter({
     typeof resolveMembers !== "function" ||
     typeof send !== "function"
   ) {
-    throw new TypeError(
-      "PM Center requires API, group validation, member resolution, and send handlers."
-    );
+    throw new TypeError("PM Center handlers are incomplete.");
   }
 
   const recipientLastSent = new Map();
   const recentSends = [];
+
+  function fail(message, status = 400, diagnostic = null) {
+    const error = new Error(message);
+    error.status = status;
+    error.diagnostic = diagnostic;
+    throw error;
+  }
 
   function prune() {
     const cutoff = now() - GLOBAL_WINDOW_MS;
@@ -69,54 +48,28 @@ function createPmCenter({
     }
   }
 
-  function validateGroup(threadId) {
-    const id = String(threadId || "").trim();
-
-    if (!THREAD_ID_RE.test(id) || !isKnownGroup(id)) {
-      throw createPmError(
-        400,
-        "group-validation",
-        "INVALID_OR_STALE_GROUP",
-        "Choose a group from the refreshed group list."
-      );
+  async function validateGroup(threadId) {
+    if (!THREAD_ID_RE.test(threadId)) {
+      fail("Invalid Messenger group ID.");
     }
 
-    return id;
-  }
-
-  function getConnectedApi() {
-    const api = getApi();
-
-    if (!api) {
-      throw createPmError(
-        409,
-        "messenger-connection",
-        "MESSENGER_DISCONNECTED",
-        "The bot does not currently have an active Messenger connection."
-      );
+    if (!(await isKnownGroup(threadId))) {
+      fail("The selected group is invalid or unavailable. Reload the group list.");
     }
-
-    return api;
   }
 
   async function getMembers(threadId) {
-    const id = validateGroup(threadId);
-    const api = getConnectedApi();
+    threadId = String(threadId || "").trim();
 
-    let result;
+    await validateGroup(threadId);
 
-    try {
-      result = await resolveMembers(api, id);
-    } catch (error) {
-      throw createPmError(
-        502,
-        "member-resolution",
-        "MEMBER_LOOKUP_FAILED",
-        "PM Center could not retrieve this group's participants.",
-        error?.message || error
-      );
+    const api = getApi();
+
+    if (!api) {
+      fail("Messenger is not connected.", 409);
     }
 
+    const result = await resolveMembers(api, threadId);
     const rawMembers = Array.isArray(result?.members)
       ? result.members
       : [];
@@ -125,33 +78,27 @@ function createPmCenter({
       .map(member => ({
         user_id: String(member?.user_id || ""),
         name: String(member?.name || "").slice(0, 100),
-        resolved: member?.resolved === true,
+        resolved: member?.resolved === true
       }))
       .filter(member => MEMBER_ID_RE.test(member.user_id));
 
     if (!members.length) {
-      throw createPmError(
-        503,
-        "member-resolution",
-        "NO_PARTICIPANT_IDS",
-        "Messenger returned no usable participant IDs for this group.",
-        "rawMembers=" + rawMembers.length
-      );
+      fail("No usable group members were returned. Check Messenger group access.", 503);
     }
 
     const unresolved = members.filter(member => !member.resolved).length;
 
     return {
       ok: true,
-      thread_id: id,
+      thread_id: threadId,
       members,
       diagnostics: {
         stage: "complete",
         total: members.length,
         named: members.length - unresolved,
         unresolved,
-        fallbackLabelsUsed: unresolved > 0,
-      },
+        fallbackLabelsUsed: unresolved > 0
+      }
     };
   }
 
@@ -159,66 +106,44 @@ function createPmCenter({
     thread_id,
     user_id,
     message,
-    confirmed,
+    confirmed
   } = {}) {
-    const threadId = validateGroup(thread_id);
+    const threadId = String(thread_id || "").trim();
     const userId = String(user_id || "").trim();
     const text = String(message || "").trim();
 
     if (confirmed !== true) {
-      throw createPmError(
-        400,
-        "confirmation",
-        "SEND_NOT_CONFIRMED",
-        "Confirm the selected recipient and message before sending."
-      );
+      fail("Confirm the selected recipient and message before sending.");
     }
 
+    await validateGroup(threadId);
+
     if (!MEMBER_ID_RE.test(userId)) {
-      throw createPmError(
-        400,
-        "recipient-validation",
-        "INVALID_RECIPIENT_ID",
-        "Choose one valid member from the selected group."
-      );
+      fail("Choose one valid member from the selected group.");
     }
 
     if (!text || text.length > MAX_MESSAGE_LENGTH) {
-      throw createPmError(
-        400,
-        "message-validation",
-        "INVALID_MESSAGE",
-        "Message must be between 1 and 2000 characters."
-      );
+      fail("Message must be between 1 and 2000 characters.");
     }
 
-    const api = getConnectedApi();
+    const api = getApi();
 
-    let result;
-
-    try {
-      result = await resolveMembers(api, threadId);
-    } catch (error) {
-      throw createPmError(
-        502,
-        "membership-recheck",
-        "MEMBER_LOOKUP_FAILED",
-        "Could not verify that the recipient is still in the group.",
-        error?.message || error
-      );
+    if (!api) {
+      fail("Messenger is not connected.", 409);
     }
 
+    // Verify that the selected recipient is still in the chosen group.
+    const result = await resolveMembers(api, threadId);
     const members = Array.isArray(result?.members)
       ? result.members
       : [];
 
-    if (!members.some(member => String(member?.user_id || "") === userId)) {
-      throw createPmError(
-        400,
-        "membership-recheck",
-        "RECIPIENT_NOT_IN_GROUP",
-        "That member is no longer in the selected group. Reload the member list."
-      );
+    const isMember = members.some(
+      member => String(member?.user_id || "") === userId
+    );
+
+    if (!isMember) {
+      fail("That recipient is no longer in the selected group. Reload the member list.");
     }
 
     prune();
@@ -226,21 +151,11 @@ function createPmCenter({
     const lastSent = recipientLastSent.get(userId) || 0;
 
     if (now() - lastSent < RECIPIENT_COOLDOWN_MS) {
-      throw createPmError(
-        429,
-        "rate-limit",
-        "RECIPIENT_COOLDOWN",
-        "Please wait before sending another PM to this member."
-      );
+      fail("Please wait before sending another PM to this member.", 429);
     }
 
     if (recentSends.length >= GLOBAL_MAX_SENDS) {
-      throw createPmError(
-        429,
-        "rate-limit",
-        "GLOBAL_RATE_LIMIT",
-        "PM sending is temporarily rate-limited. Try again later."
-      );
+      fail("PM sending is temporarily rate-limited. Try again later.", 429);
     }
 
     const reservedAt = now();
@@ -249,43 +164,39 @@ function createPmCenter({
     recentSends.push(reservedAt);
 
     try {
-      const messageInfo = await send(api, text, userId);
+      const info = await send(api, text, userId);
 
       return {
         ok: true,
         recipient_id: userId,
-        message_id: String(
-          messageInfo?.messageID || messageInfo?.messageId || ""
-        ),
+        message_id: String(info?.messageID || info?.messageId || ""),
         sent_at: new Date(reservedAt).toISOString(),
         diagnostics: {
           stage: "complete",
           membershipVerified: true,
-          deliveryCallCompleted: true,
-        },
+          deliveryCallCompleted: true
+        }
       };
     } catch (error) {
       recipientLastSent.delete(userId);
 
       const index = recentSends.lastIndexOf(reservedAt);
+      if (index >= 0) recentSends.splice(index, 1);
 
-      if (index >= 0) {
-        recentSends.splice(index, 1);
-      }
+      error.status = Number(error.status) || 502;
+      error.diagnostic = {
+        stage: "messenger-send",
+        code: "MESSENGER_SEND_FAILED",
+        detail: String(error.message || error).slice(0, 180)
+      };
 
-      throw createPmError(
-        502,
-        "messenger-send",
-        "PM_SEND_FAILED",
-        "Messenger could not complete the PM send request.",
-        error?.message || error
-      );
+      throw error;
     }
   }
 
   return {
     getMembers,
-    sendToMember,
+    sendToMember
   };
 }
 
