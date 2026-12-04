@@ -512,6 +512,12 @@ function start(api, generation, sessionCandidate = null) {
 
   console.log(`[BANAT] online${botUserID ? ` as ${botUserID}` : ""}`);
 }
+function getFacebookLoginErrorMessage(error) {
+  const parts = [];
+  const seen = new Set();
+
+  const visit = (value, depth = 0) => {
+    if (depth > 5 || value == null) return;
     if (["string", "number", "boolean"].includes(typeof value)) {
       const part = String(value).trim();
       if (part && !parts.includes(part)) parts.push(part);
