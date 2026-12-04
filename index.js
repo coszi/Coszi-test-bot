@@ -23,14 +23,8 @@ const path = require("path");
 const { login } = require("ws3-fca");
 const { createProxyManager } = require("./proxy-config");
 const botSettings = require("./bot-settings");
-
-const proxyManager = createProxyManager({
-  initialEnabled: botSettings.getProxyEnabled(),
-  persistEnabled: botSettings.setProxyEnabled
-});
-
+const proxyManager = createProxyManager({initialEnabled: botSettings.getProxyEnabled(),persistEnabled: botSettings.setProxyEnabled});
 const proxyStartup = proxyManager.initialize();
-
 const { getBanatConversationReply } = require("./triggers");
 const { sendBanatReplyWithTyping } = require("./banat-human");
 const { isDuplicateMessage } = require("./message-dedupe");
@@ -51,20 +45,9 @@ const { isTimeCheck, formatTimeCheck } = require("./time-check");
 const licenseGuard = createLicenseGuard();
 const raidMode = createRaidMode({ getApi: () => messengerApi, namespace: "test-bot" });
 const eclipseControlsStore = createEclipseControlsStore({ namespace: "test-bot" });
-const countdownEngine = createCountdownEngine({store: eclipseControlsStore,getApi: () => messengerApi
-});
-const groupTitleGuard = createGroupTitleGuard({
-  store: eclipseControlsStore,
-  getApi: () => messengerApi
-});
-const nicknameLockGuard = createNicknameLockGuard({
-  store: eclipseControlsStore,
-  getApi: () => messengerApi
-});
-
-const spamMode = createSpamMode({
-  getApi: () => messengerApi,
-  isAuthorized: () => licenseAuthorized && !botPaused && messengerConnected,
+const countdownEngine = createCountdownEngine({store: eclipseControlsStore,getApi: () => messengerApi});
+const groupTitleGuard = createGroupTitleGuard({store: eclipseControlsStore,getApi: () => messengerApi});
+const nicknameLockGuard = createNicknameLockGuard({store: eclipseControlsStore,getApi: () => messengerApi});const spamMode = createSpamMode({getApi: () => messengerApi, isAuthorized: () => licenseAuthorized && !botPaused && messengerConnected,
   sendMessage: (api, message, threadID) => new Promise((resolve, reject) => {
     trafficSendMessage(api, message, threadID, (error, info) => error ? reject(error) : resolve(info));
   })
