@@ -531,7 +531,7 @@ function getFacebookLoginErrorMessage(error) {
   };
   visit(error);
   return (parts.join(" | ") || "Facebook login failed.")
-    .replace(/(["']?(?:password|cookie|appstate|access[_-]?token|session(?:[_-]?id|[_-]?token)?)["']?\\s*[:=]\\s*)[^,;\\s}]+/gi, "$1[redacted]")
+    .replace(/(["']?(?:password|cookie|appstate|access[_-]?token|session(?:[_-]?id|[_-]?token)?)["']?\\s*[:=]\s*)[^,;\s}]+/gi, "$1[redacted]")
     .slice(0, 500);
 }
 
