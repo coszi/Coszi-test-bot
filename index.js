@@ -38,6 +38,7 @@ const { createCountdownEngine } = require("./countdown-engine");
 const { createGroupTitleGuard } = require("./group-title-guard");
 const { createNicknameLockGuard } = require("./nickname-lock-guard");
 const { createReactionAudience, validateReactionTarget } = require("./reaction-audience");
+const { createPmCenter } = require("./pm-battles");
 const { executeMassSetNickname } = require("./mass-setnn");
 const { createSpamMode } = require("./spam-mode");
 require("./spam-mode");
@@ -406,8 +407,11 @@ function onMessage(api, event) {
   }
 
   if (target.shouldRespond) {
-    const reply = getTriggerReply(body, threadID) || getBanatConversationReply(body, threadID);
-    if (reply) sendBanat(api, event, reply).catch(error => console.error("[BANAT]", error));
+    const reply = getBanatConversationReply(body, threadID);
+    if (reply) {
+      sendBanat(api, event, reply)
+        .catch(error => console.error("[BANAT]", error));
+    }
   }
 }
 
@@ -508,12 +512,6 @@ function start(api, generation, sessionCandidate = null) {
 
   console.log(`[BANAT] online${botUserID ? ` as ${botUserID}` : ""}`);
 }
-
-function getFacebookLoginErrorMessage(error) {
-  const parts = [];
-  const seen = new Set();
-  const visit = (value, depth = 0) => {
-    if (value == null || depth > 2) return;
     if (["string", "number", "boolean"].includes(typeof value)) {
       const part = String(value).trim();
       if (part && !parts.includes(part)) parts.push(part);
@@ -610,110 +608,52 @@ async function fetchMessengerGroupMembers(api, threadID) {
   }).sort((a,b) => a.name.localeCompare(b.name));
 }
 
+const pmCenter = createPmCenter({
+  getApi: () => messengerApi,
+
+  isKnownGroup: async threadID => {
+    if (!messengerApi) return false;
+    const groups = await fetchMessengerGroups(messengerApi);
+    return groups.some(group => String(group.threadID) === String(threadID));
+  },
+
+  resolveMembers: async (api, threadID) => {
+    const raw = await fetchMessengerGroupMembers(api, threadID);
+    return {
+      members: raw.map(member => ({
+        user_id: String(member.userID),
+        name: String(member.name || ""),
+        resolved: member.nameResolved === true
+      }))
+    };
+  },
+
+  send: (api, message, userID) => new Promise((resolve, reject) => {
+    let settled = false;
+    const done = (error, info) => {
+      if (settled) return;
+      settled = true;
+      if (error) reject(error);
+      else resolve(info);
+    };
+
+    try {
+      const returned = api.sendMessage(message, userID, done);
+      if (returned && typeof returned.then === "function") {
+        returned.then(info => done(null, info)).catch(done);
+      }
+    } catch (error) {
+      done(error);
+    }
+  })
+});
+
 const reactionAudience = createReactionAudience({
   ttlMs: 120000,
   getAdmins: async (api, threadID) => (await fetchMessengerGroupMembers(api, threadID))
     .filter(member => member.isAdmin).map(member => member.userID)
 });
 
-function loginBot(sessionOverride = null) {
-  const proxyStatus = proxyManager.getStatus();
-  if (!proxyStatus.ready) {
-    loginError = proxyStatus.error || "Messenger login is blocked until PROXY_URL is configured and proxy startup checks finish.";
-    console.error("[PROXY] Messenger login blocked; no direct-connection fallback is allowed.");
-    return false;
-  }
-  if (!licenseAuthorized) {
-    console.warn("[ECLIPSE LICENSE] Messenger login blocked because this installation is not authorized.");
-    return false;
-  }
-  if (loginInProgress) {
-    if (sessionOverride) {
-      queuedReplacementSession = sessionOverride;
-      console.warn("[LOGIN] Replacement session queued behind the current login attempt.");
-      return true;
-    }
-    console.warn("[LOGIN] Login already in progress; duplicate attempt skipped.");
-    return false;
-  }
-  if (messengerConnected && messengerApi && activeListenerGeneration > 0 && !sessionOverride) {
-    console.warn("[LOGIN] Existing Messenger listener is healthy; duplicate login skipped.");
-    return false;
-  }
-
-  let cookie;
-  try {
-    const supplied = sessionOverride || readSession();
-    cookie = normalizeSession(require("./session-store").normalizeSessionInput(
-      typeof supplied === "string" ? supplied : JSON.stringify(supplied)
-    ));
-  } catch (error) {
-    loginError = getFacebookLoginErrorMessage(error);
-    console.error("[AUTH] Session input is incomplete or invalid:", loginError);
-    return false;
-  }
-
-  loginInProgress = true;
-  const generation = ++loginGeneration;
-  let settled = false;
-  console.log("[BANAT] validating Messenger session (credential values are never logged).");
-
-  const finishFailure = error => {
-    if (settled || generation !== loginGeneration) return;
-    settled = true;
-    loginInProgress = false;
-    loginError = getFacebookLoginErrorMessage(error);
-    console.error("[AUTH] Messenger login failed:", loginError);
-
-    if (queuedReplacementSession) {
-      const queued = queuedReplacementSession;
-      queuedReplacementSession = null;
-      console.warn("[LOGIN] Starting the queued replacement session after the previous attempt settled.");
-      loginBot(queued);
-      return;
-    }
-
-    // A failed replacement must not displace a currently working API/listener.
-    if (sessionOverride && messengerConnected && messengerApi) {
-      loginError = "Replacement session was rejected; the existing Messenger connection remains active.";
-      console.warn("[AUTH] Keeping the existing Messenger listener after replacement failure.");
-      return;
-    }
-    if (isExplicitSessionRejection(loginError)) {
-      loginError = "Facebook rejected the session. Paste a fresh cookie/appstate export in the dashboard.";
-      console.error("[AUTH] Automatic retries paused because Facebook rejected the session.");
-      return;
-    }
-    if (isUnverifiableSessionError(loginError)) {
-      loginError = "Messenger could not verify the session (user ID lookup failed). Check the cookie export and Facebook login state, then submit a fresh session. Automatic retries are paused.";
-      console.error("[AUTH] Session verification is ambiguous; automatic retries are paused for manual review.");
-      return;
-    }
-
-    loginAttempt += 1;
-    const delay = Math.min(2 ** loginAttempt * 1000, MAX_LOGIN_BACKOFF_MS);
-    scheduleLoginRetry(delay, "transient login failure");
-  };
-
-  try {
-    const result = login(cookie, proxyManager.getLoginOptions(), (error, api) => {
-      if (generation !== loginGeneration || settled) return;
-      if (error || !api) return finishFailure(error || new Error("Login returned no Messenger API."));
-      settled = true;
-      loginInProgress = false;
-      if (loginRetryTimer) {
-        clearTimeout(loginRetryTimer);
-        loginRetryTimer = null;
-      }
-      start(api, generation, sessionOverride);
-      if (queuedReplacementSession) {
-        const queued = queuedReplacementSession;
-        queuedReplacementSession = null;
-        setTimeout(() => loginBot(queued), 0);
-      }
-    });
-    if (result && typeof result.then === "function") {
-      result.then(api => {
         if (generation !== loginGeneration || settled || !api) return;
         settled = true;
         loginInProgress = false;
@@ -847,6 +787,7 @@ try {
       getStatus: () => spamMode.getStatus()
     },
     raidMode,
+    pmCenter,
     isLicensed: () => licenseAuthorized,
     licenseGuard
   });
@@ -903,3 +844,4 @@ licenseGuard.initialize().then(async ok => {
 });
 
 module.exports = { trafficSendMessage, onMessage, handleBanatCommand };
+
