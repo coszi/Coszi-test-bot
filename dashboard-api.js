@@ -348,6 +348,69 @@ module.exports = function startDashboardApi(port, getStatus, controls = {}) {
         return send(res, 400, { ok: false, error: error.message || "Countdown request failed." });
       }
     }
+        // PM CENTER
+    if (url.pathname.startsWith("/api/dashboard/pm/")) {
+      const pmCenter = controls.pmCenter;
+
+      if (!pmCenter) {
+        return send(res, 503, {
+          ok: false,
+          error: "PM Center is not initialized."
+        });
+      }
+
+      if (
+        typeof controls.isLicensed === "function" &&
+        !controls.isLicensed()
+      ) {
+        return send(res, 403, {
+          ok: false,
+          error: "This installation is not authorized to use PM Center."
+        });
+      }
+
+      try {
+        const membersMatch = url.pathname.match(
+          /^\/api\/dashboard\/pm\/([^/]+)\/members$/
+        );
+
+        if (req.method === "GET" && membersMatch) {
+          const threadID = decodeURIComponent(membersMatch[1]);
+          const result = await pmCenter.getMembers(threadID);
+
+          return send(res, 200, result);
+        }
+
+        if (
+          req.method === "POST" &&
+          url.pathname === "/api/dashboard/pm/send"
+        ) {
+          const body = await readJson(req);
+
+          const result = await pmCenter.sendToMember({
+            thread_id: body.thread_id,
+            user_id: body.user_id,
+            message: body.message,
+            confirmed: body.confirmed
+          });
+
+          record("pm-center-message-sent", {
+            thread_id: String(body.thread_id || ""),
+            recipient_id: String(body.user_id || "")
+          });
+
+          return send(res, 200, result);
+        }
+      } catch (error) {
+        const status = Number(error.status) || 400;
+
+        return send(res, status, {
+          ok: false,
+          error: error.message || "PM Center request failed.",
+          diagnostic: error.diagnostic || null
+        });
+      }
+    }
 
     if (req.method === "GET" && url.pathname === "/api/dashboard/group-members") {
       if (typeof controls.getGroupMembers !== "function") return send(res, 501, { ok: false, error: "Messenger member lookup is unavailable" });
