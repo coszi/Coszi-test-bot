@@ -739,7 +739,7 @@ console.log("[SESSION DEBUG]", {
         else resolve(api);
       };
       try {
-        const returned = login({ appState: sessionHeader }, done);
+        const returned = login(sessionHeader, done);
         if (returned && typeof returned.then === "function") {
           returned.then(api => done(null, api)).catch(done);
         }
