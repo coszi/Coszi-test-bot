@@ -23,14 +23,14 @@ const path = require("path");
 const { login } = require("ws3-fca");
 const { createProxyManager } = require("./proxy-config");
 const botSettings = require("./bot-settings");
-const proxyManager = createProxyManager({initialEnabled: botSettings.getProxyEnabled(),persistEnabled: botSettings.setProxyEnabled});
+const proxyManager = createProxyManager({ initialEnabled: botSettings.getProxyEnabled(), persistEnabled: botSettings.setProxyEnabled });
 const proxyStartup = proxyManager.initialize();
 const { getBanatConversationReply } = require("./triggers");
 const { sendBanatReplyWithTyping } = require("./banat-human");
 const { isDuplicateMessage } = require("./message-dedupe");
 const { isBotAdmin } = require("./admin-access");
-const {  getGroupSettings,updateGroup: updateGroupSettingsgetReactionSettings,isQuietNow,shouldReact} = require("./bot-settings");
-const {classifyBanatTarget,setBanatConversationMode,isBanatConversationModeActive} = require("./banat-targeting");
+const { getGroupSettings, updateGroup: updateGroupSettings, getReactionSettings, isQuietNow, shouldReact } = require("./bot-settings");
+const { classifyBanatTarget, setBanatConversationMode, isBanatConversationModeActive } = require("./banat-targeting");
 const { createLicenseGuard } = require("./license-guard");
 const { createRaidMode } = require("./raid-mode");
 const { createEclipseControlsStore } = require("./eclipse-controls-store");
@@ -45,9 +45,12 @@ const { isTimeCheck, formatTimeCheck } = require("./time-check");
 const licenseGuard = createLicenseGuard();
 const raidMode = createRaidMode({ getApi: () => messengerApi, namespace: "test-bot" });
 const eclipseControlsStore = createEclipseControlsStore({ namespace: "test-bot" });
-const countdownEngine = createCountdownEngine({store: eclipseControlsStore,getApi: () => messengerApi});
-const groupTitleGuard = createGroupTitleGuard({store: eclipseControlsStore,getApi: () => messengerApi});
-const nicknameLockGuard = createNicknameLockGuard({store: eclipseControlsStore,getApi: () => messengerApi});const spamMode = createSpamMode({getApi: () => messengerApi, isAuthorized: () => licenseAuthorized && !botPaused && messengerConnected,
+const countdownEngine = createCountdownEngine({ store: eclipseControlsStore, getApi: () => messengerApi });
+const groupTitleGuard = createGroupTitleGuard({ store: eclipseControlsStore, getApi: () => messengerApi });
+const nicknameLockGuard = createNicknameLockGuard({ store: eclipseControlsStore, getApi: () => messengerApi });
+const spamMode = createSpamMode({
+  getApi: () => messengerApi,
+  isAuthorized: () => licenseAuthorized && !botPaused && messengerConnected,
   sendMessage: (api, message, threadID) => new Promise((resolve, reject) => {
     trafficSendMessage(api, message, threadID, (error, info) => error ? reject(error) : resolve(info));
   })
@@ -339,18 +342,23 @@ function handleBanatCommand(api, event, body) {
 async function sendBanat(api, event, text) {
   const group = getGroupSettings(String(event.threadID));
   return sendBanatReplyWithTyping(api, text, String(event.threadID), event.messageID || null, {
-    trafficSendMessage, incomingText: event.body || "",
+    trafficSendMessage,
+    incomingText: event.body || "",
     typingEnabled: group.typingEnabled,
     replyDelayMs: group.replyDelayMs === null ? undefined : group.replyDelayMs
   });
 }
-function reactToMessage(api,event,emoji) {
-  const threadID=String(event?.threadID||""), messageID=String(event?.messageID||"");
-  if(!threadID||!messageID)return;
+
+function reactToMessage(api, event, emoji) {
+  const threadID = String(event?.threadID || "");
+  const messageID = String(event?.messageID || "");
+  if (!threadID || !messageID) return;
   try {
-    if(typeof api?.setMessageReactionMqtt==="function") api.setMessageReactionMqtt(emoji,messageID,threadID,()=>{});
-    else if(typeof api?.setMessageReaction==="function") api.setMessageReaction(emoji,messageID,()=>{},true);
-  } catch(error) { console.warn("[REACTION] Could not react:",error?.message||error); }
+    if (typeof api?.setMessageReactionMqtt === "function") api.setMessageReactionMqtt(emoji, messageID, threadID, () => {});
+    else if (typeof api?.setMessageReaction === "function") api.setMessageReaction(emoji, messageID, () => {}, true);
+  } catch (error) {
+    console.warn("[REACTION] Could not react:", error?.message || error);
+  }
 }
 
 function onMessage(api, event) {
@@ -508,6 +516,7 @@ function start(api, generation, sessionCandidate = null) {
 
   console.log(`[BANAT] online${botUserID ? ` as ${botUserID}` : ""}`);
 }
+
 function getFacebookLoginErrorMessage(error) {
   const parts = [];
   const seen = new Set();
@@ -526,9 +535,9 @@ function getFacebookLoginErrorMessage(error) {
     }
   };
   visit(error);
-return (parts.join(" | ") || "Facebook login failed.")
-  .replace(/(["']?(?:password|cookie|appstate|access[_-]?token|session(?:[_-]?id|[_-]?token)?)["']?\s*[:=]\s*)[^,;\s}]+/gi, "$1[redacted]")
-  .slice(0, 500);
+  return (parts.join(" | ") || "Facebook login failed.")
+    .replace(/(["']?(?:password|cookie|appstate|access[_-]?token|session(?:[_-]?id|[_-]?token)?)["']?\s*[:=]\s*)[^,;\s}]+/gi, "$1[redacted]")
+    .slice(0, 500);
 }
 
 function isExplicitSessionRejection(value) {
@@ -549,14 +558,30 @@ function scheduleLoginRetry(delay, reason) {
   }, wait);
 }
 
-
 function fetchMessengerGroups(api) {
-  if(!api||typeof api.getThreadList!=="function") return Promise.reject(new Error("Messenger group list is unavailable from this session"));
-  return new Promise((resolve,reject)=>{
-    let settled=false;
-    const done=(err,list)=>{if(settled)return;settled=true;if(err)return reject(err);
-      resolve((Array.isArray(list)?list:[]).filter(x=>x&&(x.threadID||x.threadId)).map(x=>({threadID:String(x.threadID||x.threadId),name:String(x.name||x.threadName||x.snippet||"Unnamed group"),isGroup:x.isGroup!==false,participantCount:Number(x.participantIDs?.length||x.participants?.length||0)})).filter(x=>x.isGroup));};
-    try {const r=api.getThreadList(100,null,[],done);if(r&&typeof r.then==="function")r.then(v=>done(null,v)).catch(done);}catch(e){done(e);}
+  if (!api || typeof api.getThreadList !== "function") return Promise.reject(new Error("Messenger group list is unavailable from this session"));
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const done = (err, list) => {
+      if (settled) return;
+      settled = true;
+      if (err) return reject(err);
+      resolve((Array.isArray(list) ? list : [])
+        .filter(x => x && (x.threadID || x.threadId))
+        .map(x => ({
+          threadID: String(x.threadID || x.threadId),
+          name: String(x.name || x.threadName || x.snippet || "Unnamed group"),
+          isGroup: x.isGroup !== false,
+          participantCount: Number(x.participantIDs?.length || x.participants?.length || 0)
+        }))
+        .filter(x => x.isGroup));
+    };
+    try {
+      const r = api.getThreadList(100, null, [], done);
+      if (r && typeof r.then === "function") r.then(v => done(null, v)).catch(done);
+    } catch (e) {
+      done(e);
+    }
   });
 }
 
@@ -607,8 +632,9 @@ async function fetchMessengerGroupMembers(api, threadID) {
     const person = names.get(userID) || {};
     const name = person.name || person.fullName || person.firstName || person.vanity || "";
     return { userID, name: String(name || "Unknown member (" + userID.slice(-5) + ")").slice(0, 100), isAdmin: adminIDs.has(userID), nameResolved: Boolean(name) };
-  }).sort((a,b) => a.name.localeCompare(b.name));
+  }).sort((a, b) => a.name.localeCompare(b.name));
 }
+
 const pmCenter = createPmCenter({
   getApi: () => messengerApi,
 
@@ -655,15 +681,68 @@ const reactionAudience = createReactionAudience({
     .filter(member => member.isAdmin).map(member => member.userID)
 });
 
-// Inside loginBot(sessionOverride) — keep your existing lines 600–612 right above the login call:
+function loginBot(sessionOverride = null) {
+  if (loginInProgress) {
+    if (sessionOverride) queuedReplacementSession = sessionOverride;
+    return true;
+  }
+
+  loginInProgress = true;
+  const generation = ++loginGeneration;
+  let settled = false;
+
+  const finishFailure = error => {
+    if (generation !== loginGeneration || settled) return;
+    settled = true;
+    loginInProgress = false;
+    messengerConnected = false;
+    const message = getFacebookLoginErrorMessage(error);
+    loginError = message;
+    console.error("[LOGIN] failed:", message);
+
+    if (isExplicitSessionRejection(message)) {
+      loginError = "Facebook rejected the Messenger session. Paste a fresh session in the dashboard.";
+      console.error("[AUTH] Session rejection detected; automatic login retries are paused.");
+      return;
+    }
+    if (isUnverifiableSessionError(message)) {
+      loginError = "Messenger could not verify the session (user ID lookup failed). Check the cookie export and Facebook login state, then submit a fresh session. Automatic retries are paused.";
+      console.error("[AUTH] Session verification is ambiguous; automatic retries are paused for manual review.");
+      return;
+    }
+
+    loginAttempt++;
+    const backoff = Math.min(MAX_LOGIN_BACKOFF_MS, 5000 * Math.pow(2, Math.max(0, loginAttempt - 1)));
+    scheduleLoginRetry(backoff, `attempt ${loginAttempt} failed`);
+  };
+
   try {
-    // <-- keep your existing login call here, e.g.:
-    loginWithSession(sessionOverride).then(api => {
+    const rawSession = sessionOverride || readSession();
+    const sessionHeader = normalizeSession(rawSession);
+    const loginPromise = new Promise((resolve, reject) => {
+      let doneCalled = false;
+      const done = (err, api) => {
+        if (doneCalled) return;
+        doneCalled = true;
+        if (err) reject(err);
+        else resolve(api);
+      };
+      try {
+        const returned = login({ appState: sessionHeader }, done);
+        if (returned && typeof returned.then === "function") {
+          returned.then(api => done(null, api)).catch(done);
+        }
+      } catch (err) {
+        done(err);
+      }
+    });
+
+    loginPromise.then(api => {
       if (generation !== loginGeneration || settled || !api) return;
       settled = true;
       loginInProgress = false;
       if (loginRetryTimer) { clearTimeout(loginRetryTimer); loginRetryTimer = null; }
-      start(api, generation, sessionOverride);
+      start(api, generation, sessionHeader);
       if (queuedReplacementSession) {
         const queued = queuedReplacementSession;
         queuedReplacementSession = null;
@@ -673,23 +752,7 @@ const reactionAudience = createReactionAudience({
   } catch (error) {
     finishFailure(error);
   }
-  return true;
-}
-if (generation !== loginGeneration || settled || !api) return;
-        settled = true;
-        loginInProgress = false;
-        if (loginRetryTimer) { clearTimeout(loginRetryTimer); loginRetryTimer = null; }
-        start(api, generation, sessionOverride);
-        if (queuedReplacementSession) {
-          const queued = queuedReplacementSession;
-          queuedReplacementSession = null;
-          setTimeout(() => loginBot(queued), 0);
-        }
-      }).catch(finishFailure);
-    }
-  } catch (error) {
-    finishFailure(error);
-  }
+
   return true;
 }
 
@@ -726,16 +789,16 @@ try {
     massSetNickname: async (threadID, userIDs, nickname) => {
       if (!eclipseControlsStore.isInitialized()) throw new Error("Neon nickname-lock storage is unavailable.");
       return executeMassSetNickname({
-      api: messengerApi,
-      threadID,
-      userIDs,
-      nickname,
-      getMembers: id => fetchMessengerGroupMembers(messengerApi, id),
-      delayMs: 1200,
-      saveNickname: (id, userID, value) => {
-        if (!eclipseControlsStore.isInitialized()) throw new Error("Neon nickname-lock storage is unavailable.");
-        return eclipseControlsStore.saveNicknameLock(id, userID, value);
-      }
+        api: messengerApi,
+        threadID,
+        userIDs,
+        nickname,
+        getMembers: id => fetchMessengerGroupMembers(messengerApi, id),
+        delayMs: 1200,
+        saveNickname: (id, userID, value) => {
+          if (!eclipseControlsStore.isInitialized()) throw new Error("Neon nickname-lock storage is unavailable.");
+          return eclipseControlsStore.saveNicknameLock(id, userID, value);
+        }
       });
     },
     countdown: {
@@ -791,7 +854,7 @@ try {
       settings.setRuntimeReaction(persistentReactionSettings);
       return persistentReactionSettings;
     },
-    updateGroup: (threadID,input) => require("./bot-settings").updateGroup(threadID,input),
+    updateGroup: (threadID, input) => require("./bot-settings").updateGroup(threadID, input),
     spamMode: {
       start: async input => {
         const threadID = String(input.threadID || "").trim();
@@ -865,4 +928,3 @@ licenseGuard.initialize().then(async ok => {
 });
 
 module.exports = { trafficSendMessage, onMessage, handleBanatCommand };
-
