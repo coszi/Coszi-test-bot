@@ -609,7 +609,6 @@ async function fetchMessengerGroupMembers(api, threadID) {
     return { userID, name: String(name || "Unknown member (" + userID.slice(-5) + ")").slice(0, 100), isAdmin: adminIDs.has(userID), nameResolved: Boolean(name) };
   }).sort((a,b) => a.name.localeCompare(b.name));
 }
-
 const pmCenter = createPmCenter({
   getApi: () => messengerApi,
 
@@ -656,7 +655,27 @@ const reactionAudience = createReactionAudience({
     .filter(member => member.isAdmin).map(member => member.userID)
 });
 
-        if (generation !== loginGeneration || settled || !api) return;
+// Inside loginBot(sessionOverride) — keep your existing lines 600–612 right above the login call:
+  try {
+    // <-- keep your existing login call here, e.g.:
+    loginWithSession(sessionOverride).then(api => {
+      if (generation !== loginGeneration || settled || !api) return;
+      settled = true;
+      loginInProgress = false;
+      if (loginRetryTimer) { clearTimeout(loginRetryTimer); loginRetryTimer = null; }
+      start(api, generation, sessionOverride);
+      if (queuedReplacementSession) {
+        const queued = queuedReplacementSession;
+        queuedReplacementSession = null;
+        setTimeout(() => loginBot(queued), 0);
+      }
+    }).catch(finishFailure);
+  } catch (error) {
+    finishFailure(error);
+  }
+  return true;
+}
+if (generation !== loginGeneration || settled || !api) return;
         settled = true;
         loginInProgress = false;
         if (loginRetryTimer) { clearTimeout(loginRetryTimer); loginRetryTimer = null; }
