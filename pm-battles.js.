@@ -1,4 +1,3 @@
-
 "use strict";
 
 const MEMBER_ID_RE = /^\d{6,32}$/;
