@@ -719,6 +719,17 @@ function loginBot(sessionOverride = null) {
   try {
     const rawSession = sessionOverride || readSession();
     const sessionHeader = normalizeSession(rawSession);
+    
+console.log("[SESSION DEBUG]", {
+  rawType: typeof rawSession,
+  rawIsArray: Array.isArray(rawSession),
+  normalizedType: typeof sessionHeader,
+  normalizedIsArray: Array.isArray(sessionHeader),
+  normalizedLength: typeof sessionHeader === "string"
+    ? sessionHeader.length
+    : null
+});
+
     const loginPromise = new Promise((resolve, reject) => {
       let doneCalled = false;
       const done = (err, api) => {
